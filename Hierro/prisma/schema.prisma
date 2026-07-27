@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Usuario {
+  id       Int      @id @default(autoincrement())
+  email    String   @unique @db.VarChar(100)
+  password String   @db.VarChar(100)
+  nombre   String   @db.VarChar(100)
+  activo   Boolean  @default(true)
+  rol      String   @db.VarChar(20)
+  pedidos  Pedido[]
+}
+
+model Categoria {
+  id          Int        @id @default(autoincrement())
+  nombre      String     @db.VarChar(50)
+  descripcion String?    @db.VarChar(200)
+  activo      Boolean    @default(true)
+  destino     String     @default("cocina") @db.VarChar(20) // <-- CAMBIO AQUÍ: Enrutamiento de comandas
+  productos   Producto[]
+}
+
+model MateriaPrima {
+  id                 Int           @id @default(autoincrement())
+  nombre             String        @db.VarChar(100)
+  categoria          String        @default("General") @db.VarChar(50)
+  unidadMedida       String        @db.VarChar(20)
+  cantidadDisponible Float         @default(0)
+  stockMinimo        Float         @default(0)
+  fechaIngreso       DateTime      @default(now())
+  fechaVencimiento   DateTime?
+  activo             Boolean       @default(true)
+  ingredientes       Ingrediente[]
+  ajustes            AjusteStock[]
+}
+
+model Producto {
+  id           Int                 @id @default(autoincrement())
+  nombre       String              @db.VarChar(100)
+  descripcion  String?             @db.VarChar(200)
+  precio       Float
+  imagen       String              @default("default.jpg")
+  activo       Boolean             @default(true)
+  categoriaId  Int
+  categoria    Categoria           @relation(fields: [categoriaId], references: [id])
+  ingredientes Ingrediente[]
+  detalles     DetallePedido[]
+  menuDiario   DetalleMenuDiario[]
+}
+
+model Ingrediente {
+  id             Int          @id @default(autoincrement())
+  cantidad       Float
+  unidadMedida   String       @db.VarChar(20)
+  productoId     Int
+  materiaPrimaId Int
+  producto       Producto     @relation(fields: [productoId], references: [id])
+  materiaPrima   MateriaPrima @relation(fields: [materiaPrimaId], references: [id])
+}
+
+model Mesa {
+  id      Int      @id @default(autoincrement())
+  numero  Int      @unique
+  activo  Boolean  @default(true)
+  pedidos Pedido[]
+}
+
+model Pedido {
+  id           Int             @id @default(autoincrement())
+  numeroPedido Int             @default(1)
+  fecha        DateTime        @default(now())
+  estado       String          @db.VarChar(20)
+  mesaId       Int
+  usuarioId    Int
+  mesa         Mesa            @relation(fields: [mesaId], references: [id])
+  usuario      Usuario         @relation(fields: [usuarioId], references: [id])
+  detalles     DetallePedido[]
+  venta        Venta?
+}
+
+model DetallePedido {
+  id          Int      @id @default(autoincrement())
+  cantidad    Int
+  observacion String?  @db.VarChar(200)
+  productoId  Int
+  pedidoId    Int
+  producto    Producto @relation(fields: [productoId], references: [id])
+  pedido      Pedido   @relation(fields: [pedidoId], references: [id])
+}
+
+model Venta {
+  id         Int      @id @default(autoincrement())
+  fecha      DateTime @default(now())
+  total      Float
+  metodoPago String   @db.VarChar(20)
+  pedidoId   Int      @unique
+  pedido     Pedido   @relation(fields: [pedidoId], references: [id])
+}
+
+model MenuDiario {
+  id       Int                 @id @default(autoincrement())
+  fecha    DateTime            @default(now())
+  activo   Boolean             @default(true)
+  detalles DetalleMenuDiario[]
+}
+
+model DetalleMenuDiario {
+  id         Int        @id @default(autoincrement())
+  menuId     Int
+  productoId Int
+  disponible Boolean    @default(true)
+  menu       MenuDiario @relation(fields: [menuId], references: [id])
+  producto   Producto   @relation(fields: [productoId], references: [id])
+}
+
+model AjusteStock {
+  id             Int          @id @default(autoincrement())
+  fecha          DateTime     @default(now())
+  cantidad       Float
+  tipo           String       @db.VarChar(20)
+  motivo         String?      @db.VarChar(200)
+  materiaPrimaId Int
+  materiaPrima   MateriaPrima @relation(fields: [materiaPrimaId], references: [id])
+}
